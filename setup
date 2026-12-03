@@ -109,6 +109,17 @@ check_platform() {
   *) die "unsupported architecture $arch" ;;
   esac
   step "Platform: $platform ($arch)"
+  # The orchestration's investigation and research sessions run under Landlock (ABI 4, Linux 6.7),
+  # and its sandbox refuses to run them on older kernels.
+  if [ "$os" = Linux ]; then
+    release=$(uname -r)
+    major=${release%%.*}
+    minor=${release#*.}
+    minor=${minor%%[!0-9]*}
+    if [ "$major" -lt 6 ] || { [ "$major" -eq 6 ] && [ "${minor:-0}" -lt 7 ]; }; then
+      warn "Linux $release: the orchestration's sandboxed sessions (investigations, research) need 6.7 or later"
+    fi
+  fi
   # Lean runs under Landlock ABI 4 (aiprover_orchestration/lean/sandbox.py), which needs
   # Linux 6.7; the sandbox refuses older kernels rather than run Lean unconfined.
   if [ "$os" = Linux ]; then

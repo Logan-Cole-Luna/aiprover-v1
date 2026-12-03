@@ -1,0 +1,26 @@
+
+## Follow-up results (Dec 3, 2026)
+1. **Detector control: failed.** The regex detector used on the 29 flagged 6 of 14 explicit corrections (43%, under the registered half), and flagged 45 of 267 entries
+   although only 6 are targets of an explicit correction. So "0 of 29 contradicted" came from my reading of 13 cited entries in context, not from the detector, and
+   the detector is not a measuring instrument. Missed examples: "Correction to #18", "Correction of #4 R2(iii)" (the regex has `correct` but not `Correction`).
+2. **Base rate.** Explicit corrections (title starts Correction / Typos / Erratum / Retraction, citing an earlier `#id`): 6 of 267 entries (2.2%); pruned 1 of 29 (3.4%, the
+   typo fix of #5), non-pruned 5 of 238 (2.1%). Ledgers do record corrections, but rarely, and pruned entries are corrected at the same rate. At 29 entries a 2% rate gives
+   about 0.6 expected corrections, so "none contradicted" would be the likely outcome whether prunings are sound or not. Power is too low to say anything.
+3. **Across tasks.** 7 of 29 pruned entries (all wend_sample) have a later task attempting the same direction: Par's constructive definition was pruned in task 214249 (#22), 114854 (#23)
+   and 124947 (#27), and the later pruning reaches the same conclusion ("every natural form needs a product upper bound on a witness"). None cites the earlier task in the
+   task ledger. BUT the project has its own ledger (`data/projects/<p>/ledger.jsonl`, 369 entries for wend_sample, 21 pruned) that carries claims across tasks under project ids
+   (the 124947 report cites "C23" and "Lemma A"), so the later task did see the earlier prune; my `#id` search could not show this. The repeat is "same direction, new scheme",
+   not "same scheme again". Verdict: no uncited re-derivation shown; mechanism 5 already exists in basic form.
+4. **Reliance on unchecked prunings.** Of the 7 entries citing no file, 5 are cited later as settled (#1 by two entries, #9, #14, #16 in a referee-style status list, #25 by #26);
+   1 was upgraded without being asked (#14, then Lean-checked as #15). The other 4 cited-as-settled entries stay unchecked.
+5. **`ks_prune_01`.** Paired arms exist at orders 17-20 (QDTKN vs QDTKNE vs QDTN, and with/without cube flags), 42 SAT calls. Every completed call answers UNSATISFIABLE,
+   so agreement between arms cannot expose an unsound constraint (an unsound constraint would also give UNSAT). The "candidates 8 to 2 and 147 to 25" counts are candidate counts, not
+   a check that no real solution was lost. Mechanism 4 would need a seeded satisfiable instance.
+6. **Axioms.** `#print axioms` on the Lean files of #6, #15, #17, #19, #23: only `propext`, `Classical.choice`, `Quot.sound` (none for #17). No `sorryAx`, no `native_decide`.
+7. **Found in the data:** the project ledgers already have `evidence` (lean 55, paper 61, none 253 in wend_sample), `refutes`, `supersedes` and `reason` fields, so grading and
+   links exist in basic form. The 29 pruned entries all have `evidence = None` in the project ledgers, so the grade is not recorded where it is most needed.
+
+**Net for idea 8.** Still undetermined. The corpus cannot show whether a bad pruning would be caught or cause harm: corrections are rare (2%), the detector was not usable,
+and the one computational pruning (`ks_prune_01`) has no satisfiable test. What the data does show: 7 of 29 prunings cite no file, none of the 29 carries an evidence grade, and
+most unchecked ones are relied on later. The cheapest next step is not a paired run: **seed one known-false pruning into a copy of a ledger and see whether a reader (the explore
+agent) drops the route**. Needs approval (model calls).
