@@ -1,0 +1,1 @@
+-- definitions copied from the attempt file
