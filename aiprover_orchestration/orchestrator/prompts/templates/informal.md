@@ -28,7 +28,9 @@ Requirements:
 - Each statement says exactly what its Lean statement says: all hypotheses, quantifiers and types, with the same strength, in mathematical language (for example, $s \in \mathbb{{C}}^\times$ for a unit). Do not weaken, strengthen or informally paraphrase the scope.
 - Each proof is the mathematical argument of its Lean proof at the level of a careful paper proof: the lemmas and defining relations it uses (cited by \cref) and the key computations, written out. Do not narrate tactics and do not mention Lean, tactics or identifiers of the code.
 - Use names from mathematics, not from the code; a helper declaration of the Lean source is absorbed into the proof that uses it.
-- Use only amsmath, amssymb, mathtools, amsthm environments (theorem, lemma, definition, remark, proof), itemize and enumerate, \cref and \unverified. Put any \newcommand or \DeclareMathOperator lines in <macros>. No Unicode mathematical symbols; no \usepackage, \input or document environment.
+- Use only amsmath, amssymb, mathtools, amsthm environments (theorem, lemma, definition, remark, proof), itemize and enumerate, \cref and \unverified, and figure with tikzpicture. Put any \newcommand or \DeclareMathOperator lines in <macros>. No Unicode mathematical symbols; no \usepackage, \input or document environment.
+{style_rules}
+{figure_rules}
 
 Reply with:
 <title>Title</title>

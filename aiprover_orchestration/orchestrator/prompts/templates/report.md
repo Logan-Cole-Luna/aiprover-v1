@@ -33,7 +33,9 @@ Requirements:
 - Each lemma statement says exactly what its Lean statement says: all hypotheses, quantifiers and types (for example, $s \in \mathbb{{C}}^\times$ for a unit), with the same strength; not the source's informal version.
 - Each proof gives the mathematical argument the Lean proof carries out, at the level of a careful paper proof: which earlier lemmas (\cref{{lem:...}}) and which defining relations it uses, and the key computation. Do not narrate tactics.
 - Every listed declaration appears exactly once via \LeanDecl.
-- Use only amsmath, amssymb, mathtools, amsthm environments (theorem, lemma, definition, remark, proof), itemize and enumerate, \cref, \leanname and \LeanDecl. Put any \newcommand or \DeclareMathOperator lines in <macros>. No Unicode mathematical symbols; no \usepackage, \input or document environment.
+- Use only amsmath, amssymb, mathtools, amsthm environments (theorem, lemma, definition, remark, proof), itemize and enumerate, \cref, \leanname and \LeanDecl, and figure with tikzpicture. Put any \newcommand or \DeclareMathOperator lines in <macros>. No Unicode mathematical symbols; no \usepackage, \input or document environment.
+{style_rules}
+{figure_rules}
 
 Reply with:
 <title>Title of the report</title>

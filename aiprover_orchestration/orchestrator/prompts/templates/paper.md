@@ -21,7 +21,9 @@ Requirements:
 - Every statement keeps the exact content of its informalization: hypotheses, quantifiers, scope and strength. Unify notation across results, but do not weaken, strengthen or paraphrase a statement's scope.
 - Proofs follow their informalizations at the level of a careful paper proof, citing earlier results and lemmas by \cref.
 - The paper reports mathematics only: no discussion of how the results were found, of failed attempts, of errors in sources or earlier drafts, of Lean, tactics or code identifiers.
-- Use only amsmath, amssymb, mathtools, amsthm environments (theorem, lemma, definition, remark, proof), itemize and enumerate, and \cref. Put any \newcommand or \DeclareMathOperator lines in <macros>, each defined once. No Unicode mathematical symbols; no \usepackage, \input or document environment.
+- Use only amsmath, amssymb, mathtools, amsthm environments (theorem, lemma, definition, remark, proof), itemize and enumerate, and \cref, and figure with tikzpicture. Put any \newcommand or \DeclareMathOperator lines in <macros>, each defined once. No Unicode mathematical symbols; no \usepackage, \input or document environment.
+{style_rules}
+{figure_rules}
 
 Reply with:
 <title>Title</title>

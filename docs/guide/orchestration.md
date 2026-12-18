@@ -92,7 +92,13 @@ In the final stage, the proved lemmas are assembled in dependency order. The
 file must compile without `sorry` and use only the standard axioms, and a
 separate check confirms that the type of the solution is exactly that of the
 target. An independent reviewer then referees the result against the source,
-and the writer produces the report and the informal proof.
+and the writer produces the report and the informal proof. These documents and
+the paper of a project follow common rules of style, which ask, for example,
+that every number is explained and every notation motivated. Each contains at
+least one figure, drawn in TikZ in a common style, which shows the smallest
+concrete instance of the main idea of the proof; the reviewer checks every
+value a figure shows against the proved results, and a drawing that does not
+compile is replaced by a note while its caption remains.
 
 ## Verification
 

@@ -26,11 +26,16 @@ LEAN_ENVIRONMENT_MARKER = "{lean_environment}"
 # HTML comments in templates are removed on loading: they hold disabled
 # instructions (conflict-driven learning, cdcl.py) and notes.
 COMMENT = re.compile(r"\n?<!--.*?-->\n?", re.S)
+# The templates that every writing prompt includes, by their markers.
+SHARED_RULES = {"{figure_rules}": "figures", "{style_rules}": "style"}
 
 
 def template(name: str) -> str:
-    text = (PROMPT_DIR / "templates" / f"{name}.md").read_text()
-    return COMMENT.sub("", text)
+    text = COMMENT.sub("", (PROMPT_DIR / "templates" / f"{name}.md").read_text())
+    for marker, rules in SHARED_RULES.items():
+        if marker in text:
+            text = text.replace(marker, template(rules).strip())
+    return text
 
 
 def system_prompt(role: str) -> str:

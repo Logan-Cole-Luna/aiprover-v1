@@ -33,7 +33,9 @@ Structure of <body>:
 Requirements:
 - Keep each statement's exact content from the report: hypotheses, quantifiers, scope, and strength.
 - Write for a researcher in the field: no discussion of how the plan was produced, of models, costs, referee corrections, simulators, file names, or code identifiers. Experimental observations from the report may be cited as observations.
-- Use only amsmath, amssymb, mathtools, amsthm environments (theorem, proposition, lemma, conjecture, definition, remark, proof), itemize, enumerate, and \cref. Put any \newcommand or \DeclareMathOperator lines in <macros>, each defined once. No Unicode mathematical symbols; no \usepackage, \input, or document environment.
+- Use only amsmath, amssymb, mathtools, amsthm environments (theorem, proposition, lemma, conjecture, definition, remark, proof), itemize, enumerate, and \cref, and figure with tikzpicture. Put any \newcommand or \DeclareMathOperator lines in <macros>, each defined once. No Unicode mathematical symbols; no \usepackage, \input, or document environment.
+{style_rules}
+{figure_rules}
 
 Reply with:
 <title>Title</title>

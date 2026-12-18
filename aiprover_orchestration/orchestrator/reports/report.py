@@ -42,12 +42,16 @@ FORBIDDEN_LATEX = re.compile(
     r"directlua|luaexec|usepackage|RequirePackage|documentclass|catcode|"
     r"special|ShellEscape|csname|scantokens|makeatletter|everyeof|"
     r"VerbatimInput|verbatiminput|lstinputlisting|includegraphics|"
-    r"IfFileExists|InputIfFileExists|pdffiledump|pdfximage|pdfobj)"
+    r"IfFileExists|InputIfFileExists|pdffiledump|pdfximage|pdfobj|"
+    # A TikZ library could write files (external) or load other code.
+    r"usetikzlibrary|usepgflibrary)"
     # A control word ends at the first non-letter: `\write18` is `\write`.
     r"(?![A-Za-z])"
     r"|\\(?:begin|end)\{document\}"
     r"|\^\^"
 )
+DRAWING = re.compile(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", re.S)
+DRAWING_OMITTED = r"\fbox{\sffamily\small The drawing of this figure did not compile.}"
 DOC_COMMENT = re.compile(r"(?:/--(?:(?!-/).)*-/\s*|open [^\n]+ in\s*)+$", re.S)
 
 PREAMBLE = r"""\documentclass[11pt]{article}
@@ -62,6 +66,16 @@ PREAMBLE = r"""\documentclass[11pt]{article}
 \usepackage{booktabs,enumitem,microtype,needspace}
 \usepackage[colorlinks,linkcolor=MidnightBlue,citecolor=MidnightBlue,urlcolor=MidnightBlue]{hyperref}
 \usepackage[capitalise,nameinlink]{cleveref}
+\usepackage{tikz}
+\usetikzlibrary{calc,arrows.meta}
+% The styles of figures that the figure rules of the writing prompts name.
+\tikzset{every picture/.style={font=\sffamily\small},
+  pt/.style={circle,fill=black,inner sep=0pt,minimum size=5pt},
+  op/.style={circle,draw=black!35,fill=white,inner sep=0pt,minimum size=5pt},
+  ln/.style={line width=1.4pt},
+  mixed/.style={line width=1.1pt,dashed,draw=black!70},
+  head/.style={font=\sffamily\small\bfseries},
+  sub/.style={font=\sffamily\footnotesize}}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{proposition}[theorem]{Proposition}
@@ -70,6 +84,11 @@ PREAMBLE = r"""\documentclass[11pt]{article}
 \newtheorem{definition}[theorem]{Definition}
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
+% The environments share the counter of theorem, whose name \cref would print
+% for each of them on recent LaTeX releases.
+\newcommand{\citeasown}[1]{\AddToHook{env/#1/begin}{\crefalias{theorem}{#1}}}
+\citeasown{lemma}\citeasown{proposition}\citeasown{conjecture}\citeasown{definition}\citeasown{remark}
+\crefname{conjecture}{Conjecture}{Conjectures}
 \newcommand{\leanname}[1]{\texttt{\detokenize{#1}}}
 \newenvironment{leanblock}[1]
   {\par\smallskip\Needspace{4\baselineskip}\noindent{\footnotesize\textsf{#1}}\par\nopagebreak\vspace{2pt}}
@@ -87,6 +106,7 @@ UNICODE_SYMBOLS = {
     "←": r"\leftarrow",
     "↔": r"\leftrightarrow",
     "↦": r"\mapsto",
+    "▸": r"\blacktriangleright",
     "⇑": r"\Uparrow",
     "↑": r"\uparrow",
     "∀": r"\forall",
@@ -197,6 +217,12 @@ class ReportText:
             for tag in ("title", "abstract", "macros", "body")
         )
         return ReportText(title, abstract, macros, body or open_body(reply))
+
+    def without_drawings(self) -> "ReportText":
+        """The text with each drawing replaced by a note; captions and
+        labels stay, so that references to the figures still resolve."""
+        body = DRAWING.sub(lambda _: DRAWING_OMITTED, self.body)
+        return ReportText(self.title, self.abstract, self.macros, body)
 
 
 def open_body(reply: str) -> str:
@@ -361,6 +387,8 @@ class LatexBuilder:
                     ok, errors = self.compile_text(text)
         self.save(text)
         record["problems"] += self.problems(text) + self.notes()
+        if getattr(self, "drawings_removed", False):
+            record["problems"].append("drawings of figures omitted: they did not compile")
         if not ok:
             record["problems"].append(errors[:2000])
         pdf = self.out_dir / f"{self.name}.pdf"
@@ -378,6 +406,13 @@ class LatexBuilder:
                     return text, True, ""
                 problems = [errors]
             if repair == MAX_COMPILE_REPAIRS:
+                # A drawing that still fails costs the drawing, not the document.
+                plain = text.without_drawings()
+                if plain != text and not self.problems(plain):
+                    ok, _ = self.compile_text(plain)
+                    if ok:
+                        self.drawings_removed = True
+                        return plain, True, ""
                 return text, False, "\n".join(problems)
             text = ReportText.parse(
                 complete(
