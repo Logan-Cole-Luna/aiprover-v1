@@ -30,6 +30,7 @@ v4.35.0 and Mathlib v4.35.0.
 | [4. Claude Code skill](#4-claude-code-skill) | The session's agent as orchestrator                                         | [plugin](orchestration_plugin/README.md)                                    |
 | [5. Layout](#5-layout)                       | Repository structure                                                        |                                                                            |
 | [6. Configuration](#6-configuration)         | Backends, deployment settings, limits                                       | [configuration](docs/guide/configuration.md)                                |
+| [7. Results](#7-results)                     | Theorems proved with the orchestration                                      |                                                                            |
 
 ![Orchestration overview](docs/figures/orchestration_overview.png)
 
@@ -45,7 +46,7 @@ library ([the orchestration](docs/guide/orchestration.md)).*
 The prover is AIProver, a fine-tuned Leanstral-class model driven by an
 evolved agentic harness, by Jana et al.
 ([paper](https://arxiv.org/abs/2610.05367),
-[project page](https://jprithwish.github.io/AIProver/),
+[project page](https://aiprover.github.io/#harness),
 [model](https://huggingface.co/prithwish-jana/aiprover-119b)). Its harness
 ([AIProver/AIProver-Harness](https://github.com/AIProver/AIProver-Harness),
 based on [PrithwishJana/AIProver](https://github.com/PrithwishJana/AIProver))
@@ -65,8 +66,8 @@ model server ([setup guide](docs/guide/setup.md); serving the model and
 chat models of other providers: [models guide](docs/guide/models.md)):
 
 ```bash
-git clone --recurse-submodules https://github.com/AIProver/AIProver
-cd AIProver
+git clone --recurse-submodules https://github.com/Logan-Cole-Luna/aiprover-v1
+cd aiprover-v1
 
 ./setup --endpoint http://<host>:<port> --search   # connect an AIProver model server; download the search indexes
 ./setup --endpoint none                            # no model server: hosted models in every role
@@ -161,6 +162,35 @@ standalone proof, the report and the informal proof with their LaTeX sources,
 the blueprint, the summary, and the trace. A zip of an example folder opens
 on the page through "Import a run", with its replay and blueprint.
 
+The folder `aiprover_orchestration/h1/` reproduces h1 (arXiv:2610.35962), a
+single agentic loop over one Lean file with verifier feedback and reflection,
+as a baseline for the orchestration. Each iteration is a Claude Code session
+whose only tools edit and compile the working file, and SafeVerify decides
+acceptance. The entry `research` of the configuration adds the research tools
+of the orchestration's agents, namely arXiv search, SAT solving, computer
+algebra, and confined Python; without it, the prover has the tools of the
+paper:
+
+```bash
+$PY -m aiprover_orchestration.h1.run configs/h1/prover.json data/fatex.jsonl --ids fatex_1,fatex_2 --run my_run
+```
+
+The harness search of AIProver-Training (HarnessEvolve) evolves the policy of
+this prover, namely its prompts, turn limit, and tools in `h1/harness.py`,
+while the driver holds the model, the budget, and the verdict fixed. It
+searches on a frozen sample of FATE-H, so that FATE-X remains held out, and
+reads AIProver-Training from `vendor/AIProver-Training` or
+`AIPROVER_TRAINING`:
+
+```bash
+$PY -m aiprover_orchestration.h1.evolve configs/h1/evolve.json --name my_search
+```
+
+The repository [aiprover-v2](https://github.com/Logan-Cole-Luna/aiprover-v2)
+contains a minimal, self-contained version with one page and three stages: a
+single agent, several agents if it fails, and the formalization of the argument
+that they find.
+
 ## 4. Claude Code skill
 
 `./setup` also installs the `aiprover-orchestrator` skill, which runs the
@@ -190,7 +220,7 @@ flowchart LR
 
 | Path                        | Contents                                                   |
 | --------------------------- | ---------------------------------------------------------- |
-| `aiprover_orchestration/` | agents, Lean checks, library, orchestrator, search, server |
+| `aiprover_orchestration/` | agents, Lean checks, library, orchestrator, search, server, h1 baseline |
 | `configs/`                | run, harness, and server configurations                    |
 | `scripts/`                | systemd units, per-user server, guide export               |
 | `orchestration_plugin/`   | the Claude Code skill                                      |
@@ -211,7 +241,19 @@ and access settings.
 A Slurm cluster that is the machine itself, where model servers and runs are
 jobs, is described in the [Slurm guide](docs/guide/slurm.md).
 
-## 7. Contributing and citation
+## 7. Results
+
+The orchestration proved in Lean the largest number of SETs among n cards of
+the game SET with four properties, that is, the largest number of lines among n
+points of F₃⁴, for every n from 0 to 81. The proof uses only the standard
+axioms, on Lean v4.23.0. The values equal 117 for n = 27 and 28, and 1080 − 40m +
+C(m, 2) with m = 81 − n for n ≥ 61. A literature search in December 2026
+found proofs only for n ≤ 12 ([Stevens, Wilson, and
+Kelley](https://arxiv.org/abs/2501.12565)), for 13 ≤ n ≤ 16
+([Stevens](https://arxiv.org/abs/2611.18722)), and, through the complement of a
+cap, for n ≥ 61.
+
+## 8. Contributing and citation
 
 Problems and proposals are reported as issues of the repository. A change
 keeps the tests passing, which run without network, model servers, or GPUs:
@@ -223,14 +265,23 @@ aiprover/nix/tools/bin/python3 -m unittest discover -s tests -t .
 Work that uses the orchestration cites the AIProver paper:
 
 ```bibtex
-@article{jana2026aiprover,
+@inproceedings{jana2026aiprover,
   title   = {{AIProver}: Agentic Auto-Formalization of Mathematical Research via
              Certificate-Driven Evolving Harness},
   author  = {Jana, Prithwish and Hoang, Viet Bach and Luna, Logan and Pati, Viresh and
              Singirikonda, Akash and Xie, Cy and Carbone, Lisa and Chen, Wuyang and
              Moreira, Walter and Stubbs, Joe and Vishwanath, Sriram and Ganesh, Vijay},
-  journal = {arXiv preprint arXiv:2610.05367},
-  year    = {2026},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year    = {2027},
   url     = {https://arxiv.org/abs/2610.05367}
 }
 ```
+
+## 9. License
+
+The orchestration is available under the [Apache License 2.0](LICENSE). The
+harness in `vendor/AIProver/` is a separate work under the GNU Affero General
+Public License 3.0, the browser libraries keep the licenses listed in
+[their folder](aiprover_orchestration/server/static/vendor/README.md), and the
+rubrics adapted from autoform-bot are subject to
+[its MIT license](aiprover_orchestration/rubrics/LICENSE.autoform-bot).

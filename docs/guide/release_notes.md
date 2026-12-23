@@ -1,5 +1,17 @@
 # Release notes
 
+## Version 1.0.0
+
+This version is the first with a number, and later versions are published as
+releases of the repository. An Adopt task assembles the Lean files of an
+Explore task into a package library, which is built one module at a time with
+the imports of a module first. The lemma checks of a run import its
+definitions as a module compiled once, unless `compiled_definitions` is off.
+The package `aiprover_orchestration/h1/` adds the h1 baseline, whose results
+SafeVerify decides, and generated reports and papers contain figures and
+follow a shared writing style. An existing deployment upgrades by the steps
+under One proving phase for every model.
+
 ## One proving phase for every model
 
 This release passes every model through the same orchestration. The proving

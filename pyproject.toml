@@ -7,9 +7,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aiprover-orchestration"
-version = "0.1.0"
+version = "1.0.0"
 description = "Verified Lean 4 proofs from an orchestration of model roles and the AIProver prover"
 readme = "README.md"
+license = "Apache-2.0"
 requires-python = ">=3.11"
 dependencies = ["aiohttp", "anthropic", "fastapi", "psutil", "pygments", "uvicorn"]
 
