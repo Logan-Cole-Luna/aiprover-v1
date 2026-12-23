@@ -186,7 +186,7 @@ reads AIProver-Training from `vendor/AIProver-Training` or
 $PY -m aiprover_orchestration.h1.evolve configs/h1/evolve.json --name my_search
 ```
 
-The repository [aiprover-v2](https://github.com/Logan-Cole-Luna/aiprover-v2)
+The repository [AIProver](https://github.com/AIProver/AIProver)
 contains a minimal, self-contained version with one page and three stages: a
 single agent, several agents if it fails, and the formalization of the argument
 that they find.
