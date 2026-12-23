@@ -79,7 +79,7 @@ LIMIT_SUBTYPES = ("error_max_budget_usd", "error_max_turns")
 # The limit that each of these subtypes names, in the terms of `SessionEnd`.
 SESSION_LIMITS = {"error_max_turns": "turns", "error_max_budget_usd": "budget"}
 # A session's permissions beyond the trees it reads and the commands it runs.
-SESSION_PERMISSIONS = ("Read(./**)", "Write(./**)", "Edit(./**)")
+SESSION_PERMISSIONS = ("Read", "Write", "Edit")
 OUTPUT_LIMIT_MARKER = "output token maximum"
 
 
@@ -244,16 +244,24 @@ class ClaudeCLIAgent(Agent):
         """A session with the CLI's own tools, which writes only `folder`,
         reads only it and the `reads` trees and files, and runs only
         `commands`."""
-        trees = [path for path in reads if not Path(path).is_file()]
-        rules = [f"{rule}(/{path}/**)" for path in trees for rule in ("Read", "Glob", "Grep")]
-        rules += [f"Read(/{path})" for path in reads if path not in trees]
+        # Rules are absolute, since a `cd` of the session moves the directory
+        # that rules of the form `./**` refer to, and name each path also as
+        # resolved, since the CLI matches a path behind a symbolic link there.
+        def spellings(path) -> set[str]:
+            return {str(Path(path).absolute()), str(Path(path).resolve())}
+
+        files = {name for path in reads if Path(path).is_file() for name in spellings(path)}
+        trees = sorted({name for path in reads if not Path(path).is_file() for name in spellings(path)})
+        rules = [f"{rule}(/{path}/**)" for path in spellings(folder) for rule in SESSION_PERMISSIONS]
+        rules += [f"{rule}(/{path}/**)" for path in trees for rule in ("Read", "Glob", "Grep")]
+        rules += [f"{rule}(/{path})" for path in sorted(files) for rule in ("Read", "Grep")]
         rules += [f"Bash({name}:*)" for name in commands]
         return ["claude", "-p", "--model", model, *(["--effort", effort] if effort else []),
                 "--tools", LEAN_TOOLS, "--setting-sources", "", "--strict-mcp-config",
                 "--no-session-persistence", "--permission-mode", "dontAsk",
                 *(["--max-budget-usd", str(limit)] if limit is not None else []),
                 *(["--add-dir", *trees] if trees else []),
-                "--allowedTools", *SESSION_PERMISSIONS, *rules,
+                "--allowedTools", *rules,
                 "--output-format", "stream-json", "--verbose"]  # fmt: skip
 
     @staticmethod

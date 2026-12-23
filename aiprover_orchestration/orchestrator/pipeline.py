@@ -40,7 +40,9 @@ from ..lean.checker import (
     LeanChecker,
     sorry_after,
 )
+from ..lean import prelude
 from ..lean.text import indent
+from ..limits import MAX_TOOL_SECONDS
 from ..paths import LOGS_DIR, RESULTS_DIR, TEMP_DIR, WORKSPACE
 from ..utils.files import write_atomic
 from . import benchmark, cdcl, knowledge, libraries, prompts
@@ -284,7 +286,7 @@ class Orchestration(
         Lean accepts `stop` and similar tactics with a warning only."""
         statement = f"{lemma.statement} := by\n{indent(proof)}"
         own = "\n\n".join(filter(None, [helpers, statement]))
-        text = self._standalone(
+        text = self._lemma_file(
             form, "\n\n".join(filter(None, [context, own]))
         )
         result = self._check(label, text, lemma=lemma.name, **trace_fields)
@@ -417,6 +419,18 @@ class Orchestration(
 
     def _standalone(self, form: Formalization, body: str) -> str:
         return f"{FILE_HEADER}{form.definitions}\n\n{form.preamble}\n\n{body}\n"
+
+    def _lemma_file(self, form: Formalization, body: str) -> str:
+        """`_standalone`, importing the definitions compiled once
+        (lean/prelude.py) where they can be; the final assembly always
+        repeats them."""
+        header = self.config.compiled_definitions and prelude.compiled_header(
+            FILE_HEADER, form.definitions, self.workspace,
+            self.temp_dir / "prelude", MAX_TOOL_SECONDS,
+        )
+        if not header:
+            return self._standalone(form, body)
+        return f"{header}{form.preamble}\n\n{body}\n"
 
     @contextmanager
     def _timed(self, phase: str):

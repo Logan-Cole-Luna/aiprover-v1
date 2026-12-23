@@ -1,11 +1,17 @@
-"""`lean-check FILE...`: the Lean check of an agent with Lean tools
-(agents/common.py).
+"""`lean-check [--root DIR] FILE...`: the Lean check of an agent with Lean
+tools (agents/common.py).
 
 Each FILE must be a `.lean` file inside the working directory, a scratch Lake
 project. Every Lean file of the project is checked for constructs that run
 code; if none is found, the files are elaborated with `lake env lean` under
 the sandbox of `sandbox.py`, which may write only in the project, on one of
 the machine's Lean slots (`limits.py`).
+
+With `--root DIR`, each FILE is a module below DIR (`DIR/Pkg/Base.lean` is
+`Pkg.Base`), and its compiled module is saved in the project's build folder,
+where a later check that imports it finds it, so that a package is checked
+module by module without elaborating a module twice. Only `lean` runs; Lake
+builds nothing, so the shared packages of the release stay untouched.
 
 Run with `python3 -I`, so that nothing in the project or the environment is
 imported in place of the orchestration's modules.
@@ -29,6 +35,8 @@ from aiprover_orchestration.limits import (  # noqa: E402
 )
 
 CPU_SECONDS = 900
+# The build folder of the project's own modules, on `lake env`'s search path.
+BUILD = Path(".lake", "build", "lib", "lean")
 
 
 # Reference material of a call (agents/common.py): a package library's views
@@ -54,8 +62,23 @@ def project_files(project: Path) -> list[Path]:
     return files
 
 
+def module_command(target: Path, root: Path, project: Path) -> list[str]:
+    """Elaboration of `target`, a module below `root`, that saves its
+    compiled module in the project's build folder, which `lake env` puts on
+    the search path."""
+    olean = project / BUILD / target.relative_to(root).with_suffix(".olean")
+    olean.parent.mkdir(parents=True, exist_ok=True)
+    command = lean_command(target)
+    return [*command[:-1], "-R", str(root), "-o", str(olean), str(target)]
+
+
 def main(arguments: list[str]) -> None:
     project = Path.cwd().resolve()
+    root = None
+    if arguments[:1] == ["--root"] and len(arguments) > 1:
+        root, arguments = (project / arguments[1]).resolve(), arguments[2:]
+        if not root.is_dir() or not root.is_relative_to(project):
+            sys.exit(f"lean-check: {root} is not a folder of the project")
     targets = [(project / argument).resolve() for argument in arguments]
     for target in targets:
         if target.suffix != ".lean" or not target.is_relative_to(project):
@@ -64,6 +87,8 @@ def main(arguments: list[str]) -> None:
             sys.exit(f"lean-check: {target} is reference material, not checked")
         if not target.is_file():
             sys.exit(f"lean-check: {target} does not exist")
+        if root and not target.is_relative_to(root):
+            sys.exit(f"lean-check: {target} is not a module below {root}")
     if not targets:
         sys.exit("usage: lean-check FILE.lean...")
     for path in project_files(project):
@@ -74,20 +99,28 @@ def main(arguments: list[str]) -> None:
                 f"constructs that run code are not allowed "
                 f"({', '.join(constructs)})"
             )
-    ran = run_lean(
-        lean_command(*targets),
-        project,
-        LEAN_CHECK_WALL_SECONDS,
-        cpu_seconds=CPU_SECONDS,
-        # The agent is told of a busy machine, rather than left waiting.
-        wait=LEAN_CHECK_SLOT_SECONDS,
-        memory_share=TOOL_CHECK_SHARE,
+    # A module is compiled alone, since `lean` writes one module per call.
+    commands = (
+        [module_command(target, root, project) for target in targets]
+        if root
+        else [lean_command(*targets)]
     )
-    if isinstance(ran, str):
-        sys.exit(f"lean-check: {ran}")
-    returncode, output = ran
-    print(output, end="")
-    sys.exit(returncode)
+    for command in commands:
+        ran = run_lean(
+            command,
+            project,
+            LEAN_CHECK_WALL_SECONDS,
+            cpu_seconds=CPU_SECONDS,
+            # The agent is told of a busy machine, rather than left waiting.
+            wait=LEAN_CHECK_SLOT_SECONDS,
+            memory_share=TOOL_CHECK_SHARE,
+        )
+        if isinstance(ran, str):
+            sys.exit(f"lean-check: {ran}")
+        returncode, output = ran
+        print(output, end="")
+        if returncode:
+            sys.exit(returncode)
 
 
 if __name__ == "__main__":

@@ -214,10 +214,11 @@ from aiprover_orchestration.paths import RESULTS_DIR
 
 store = jobs.JobStore()
 worker = jobs.Worker(store)
+jobs.release_environment = lambda *_, **__: {}  # reads the harness configuration that ./setup writes
 fake = Path(os.environ["FAKE_SLURM"])
 for run_id in ("w1", "w2"):
-    store.add({"run_id": run_id, "owner": "u", "uuid": "OpenAIMath_164_Hindman", "title": "t",
-               "dataset": "data/openai_math.jsonl", "state": "queued", "submitted": time.time(), "gpu_group": "cpu"})
+    store.add({"run_id": run_id, "owner": "u", "uuid": "Example_OddSum", "title": "t",
+               "dataset": "data/examples.jsonl", "state": "queued", "submitted": time.time(), "gpu_group": "cpu"})
     worker._execute(store.get(run_id))
 started = [store.get(r)["slurm_job"] for r in ("w1", "w2")]
 

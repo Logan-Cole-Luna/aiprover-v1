@@ -217,6 +217,12 @@ class CommandTest(unittest.TestCase):
 
 
 class ExploreTest(unittest.TestCase):
+    def test_the_curator_keeps_a_floor_within_half_its_task_limit(self):
+        from aiprover_orchestration.orchestrator.project_tasks import curator_limit
+
+        self.assertEqual([curator_limit(usd) for usd in (None, 2.0, 6.67, 40.0)],
+                         [None, 1.0, 2.0, 4.0])  # fmt: skip
+
     def test_agents_share_a_ledger_and_a_referee_reads_its_digest(self):
         from aiprover_orchestration.orchestrator import project_tasks
 

@@ -195,7 +195,7 @@ class TasksTest(unittest.TestCase):
         with mock.patch.object(project_tasks, "session", session):
             project_tasks.curate(project, project["tasks"][0], folder, [])
         work, prompt, limit = calls[0]
-        self.assertEqual((work, limit), (folder / "curator", 1.0))
+        self.assertEqual((work, limit), (folder / "curator", 2.0))
         self.assertIn(str(folder / "report.md"), prompt)
         self.assertIn(str(proof), prompt)
         self.assertLessEqual(len(proof.read_text()), project_tasks.MAX_PROOF_CHARS + 1)
@@ -237,8 +237,8 @@ class TasksTest(unittest.TestCase):
         for text in ("Viability", "cheapest test", "general lemma", "stopping criterion",
                      "A strategy review is due", "case_a"):  # fmt: skip
             self.assertIn(text, draft_prompt)
-        # The sessions leave the curator its share, so the three stay within $8.
-        self.assertEqual([round(limit, 2) for _, _, limit in calls], [3.6, 3.6, 0.8])
+        # The sessions leave the curator its part, so the three stay within $8.
+        self.assertEqual([round(limit, 2) for _, _, limit in calls], [3.0, 3.0, 2.0])
         saved = project_file.load("p")
         task = saved["tasks"][-1]
         self.assertEqual((task["state"], task["outcome"], task["cost_usd"]), ("done", "open", 3.0))

@@ -10,9 +10,11 @@ This package checks Lean text and builds Lean modules in the Lake workspace (`or
 | `layout.py` | Module layout of the workspace |
 | `releases.py` | Lean releases other than the repository's pin |
 | `tool_check.py` | The `lean-check` command of agents with Lean tools |
+| `safeverify.py` | SafeVerify, built per release: the check that a submission proves a target file's declarations on the standard axioms |
+| `prelude.py` | A run's definitions compiled once as a module, which its lemma checks import |
 
 The package depends only on `utils`, `paths.py`, and `limits.py`, and it must not import from any higher layer.
 
 A change must preserve the following invariants. First, every check passes two layers: text containing a construct that runs code (`EXECUTION_PATTERNS`) is rejected unelaborated, and Lean always runs under `sandbox.py`. Second, the sandbox fails closed, so that without kernel support it refuses to run the command. Third, module files are written and built under one file lock, whereas standalone checks run concurrently without the Lake build lock. Finally, the number and memory of concurrent Lean processes are bounded by `limits.py`.
 
-The relevant tests are `test_lean_gate`, `test_sandbox`, `test_text`, `test_releases`, `test_termination`, and `test_offline`.
+The relevant tests are `test_prelude`, `test_lean_gate`, `test_sandbox`, `test_text`, `test_releases`, `test_termination`, and `test_offline`.

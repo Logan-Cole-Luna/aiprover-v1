@@ -261,17 +261,22 @@ def sandboxed(
     readable: list[Path] = (),
     cpu_seconds: int = 0,
     memory_share: float = LEAN_MEMORY_SHARE,
+    execute: list[Path] = (),
+    memory_mb: int = 0,
 ) -> list[str]:
     """`command` confined by `sandbox.py`: it writes only in `writable`,
-    reads the toolchain, `writable`'s packages and `readable`, and has the
-    address space of `lean_address_megabytes(memory_share)`."""
+    reads the toolchain, `writable`'s packages and `readable`, executes the
+    toolchain and `execute`, and has an address space of `memory_mb`, by
+    default `lean_address_megabytes(memory_share)`."""
     packages = (Path(writable) / ".lake" / "packages").resolve()
     arguments = [sys.executable, "-I", str(SANDBOX), "--write", str(writable),
-                 "--memory-mb", str(lean_address_megabytes(memory_share))]
+                 "--memory-mb", str(memory_mb or lean_address_megabytes(memory_share))]
     if cpu_seconds:
         arguments += ["--cpu-seconds", str(cpu_seconds)]
     for path in [packages, *readable]:
         arguments += ["--read", str(path)]
+    for path in execute:
+        arguments += ["--execute", str(path)]
     return [*arguments, "--", *command]
 
 

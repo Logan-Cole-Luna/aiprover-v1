@@ -113,6 +113,14 @@ class SessionRestrictionsTest(unittest.TestCase):
                     self.assertIn("reference material", str(refusal.exception))
                 finally:
                     os.chdir(cwd)
+            with self.subTest("lean-check --root saves a module where an import finds it"):
+                module = home / "package" / "Pkg" / "Base.lean"
+                module.parent.mkdir(parents=True)
+                module.write_text("def x := 1")
+                arguments = tool_check.module_command(module, home / "package", home)
+                olean = home / ".lake" / "build" / "lib" / "lean" / "Pkg" / "Base.olean"
+                self.assertEqual(arguments[-5:], ["-R", str(home / "package"), "-o", str(olean), str(module)])
+                self.assertEqual(arguments[:3], ["lake", "env", "lean"])
             with self.subTest("a package library has views and a table"):
                 package = root / "package"
                 for name, text in {

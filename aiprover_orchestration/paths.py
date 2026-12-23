@@ -167,6 +167,10 @@ AIPROVER_CLI = HARNESS_DIR / "AIProver_plugin" / "bin" / "aiprover"
 # The CLI path run configurations name for the vendor/AIProver/ submodule.
 DEFAULT_AIPROVER_CLI = "vendor/AIProver/AIProver_plugin/bin/aiprover"
 AIPROVER_JOBS = HOME_DIR / "aiprover" / "work" / "jobs"
+# AIProver-Training, whose HarnessEvolve (rlhevo_training/harness_evolution)
+# h1/evolve.py reuses: the vendor/AIProver-Training checkout, or the one that
+# AIPROVER_TRAINING names.
+TRAINING_DIR = Path(os.environ.get("AIPROVER_TRAINING") or ROOT / "vendor" / "AIProver-Training").resolve()
 
 # Top-level directories of HOME_DIR: relative paths into them (such as a
 # run's `libraries/<name>.lean`) are resolved there, all others in ROOT.

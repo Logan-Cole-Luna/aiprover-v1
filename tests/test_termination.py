@@ -112,6 +112,34 @@ class LeanProcessTest(TemporaryDirectoryTest):
         self.assert_dies(int(pid_file.read_text()))
 
 
+class GuardTest(unittest.TestCase):
+    def test_a_group_ends_with_its_killed_starter(self):
+        """A starter killed with SIGKILL leaves no member of a group that it
+        started in a session of its own; an unguarded group stays."""
+        starter = (
+            "import subprocess, sys, time\n"
+            "from aiprover_orchestration.utils.processes import guard_group\n"
+            "group = subprocess.Popen(['sleep', '60'], start_new_session=True)\n"
+            "if sys.argv[1] == 'guarded':\n"
+            "    guard_group(group.pid)\n"
+            "print(group.pid, flush=True)\n"
+            "time.sleep(60)\n"
+        )
+        for mode, survives in (("guarded", False), ("unguarded", True)):
+            process = subprocess.Popen([sys.executable, "-c", starter, mode], cwd=ROOT,
+                                       stdout=subprocess.PIPE, text=True)
+            member = int(process.stdout.readline())
+            process.kill()
+            process.wait()
+            process.stdout.close()
+            deadline = time.monotonic() + 5
+            while alive(member) and time.monotonic() < deadline:
+                time.sleep(0.05)
+            self.assertEqual(alive(member), survives, mode)
+            if survives:
+                os.kill(member, signal.SIGKILL)
+
+
 class SignalTest(TemporaryDirectoryTest):
     """A signal to a process in the AIProver phase cancels its running
     jobs, and the process exits within seconds."""

@@ -179,6 +179,9 @@ class Config:
     # Lean checks of one run; limits.LEAN bounds all runs of the machine.
     lean_parallel: int = 6
     lean_timeout: int = 300
+    # Lemma checks import the run's definitions compiled once as a module
+    # (lean/prelude.py) instead of elaborating them again in every check.
+    compiled_definitions: bool = True
     max_hosted_calls: int = 0  # hosted-model calls per run; 0 = unlimited
     # USD of hosted calls per run at list prices, before the final review,
     # where tokens without a price count at agents.base.TOKENS_PER_USD;

@@ -1,0 +1,10 @@
+{
+ "release": "v4.28.0",
+ "prover": {"model": "claude-opus-5-5", "effort": "high"},
+ "reflector": {"model": "claude-opus-5-5", "effort": "low"},
+ "budget_usd": 5,
+ "snippet_timeout": 600,
+ "file_timeout": 1200,
+ "research": {"paper_search": true, "sat_search": true},
+ "search_url": "http://127.0.0.1:18570"
+}

@@ -20,6 +20,8 @@ pkgs.buildEnv {
       ps.numpy
       ps.scipy
       ps.sympy
+      # The HarnessEvolve modules that h1/evolve.py imports read YAML.
+      ps.pyyaml
     ]))
     # The `singular` command of agents with tools (aiprover_orchestration/cas): Groebner bases
     # and ideal membership certificates.
@@ -36,6 +38,9 @@ pkgs.buildEnv {
     (import ./sms.nix { inherit pkgs; })
     jq
     ripgrep
+    # uv builds the CUDA virtualenv of the search services on a machine with an NVIDIA driver
+    # (./setup --search), whose wheels need the host's libcuda.
+    uv
     # npm: the server installs Codex when a user first needs it.
     nodejs
     # pdftoppm and pdftotext, with which Claude reads a project's PDF sources and the paper

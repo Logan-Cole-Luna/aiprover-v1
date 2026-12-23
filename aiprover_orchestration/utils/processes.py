@@ -6,6 +6,7 @@ import os
 import shutil
 import signal
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -39,6 +40,28 @@ def installed(program: str) -> bool:
             except subprocess.TimeoutExpired:
                 pass
     return shutil.which(program) is not None
+
+
+# Waits for the end of its input, then kills the process group named by its argument.
+GUARD = "import os, sys\nsys.stdin.buffer.read()\ntry:\n    os.killpg(int(sys.argv[1]), 9)\nexcept OSError:\n    pass\n"
+
+
+def guard_group(group: int) -> subprocess.Popen:
+    """A process that kills the process group `group` once this process is
+    gone, however it ends (SIGKILL and the out-of-memory killer included):
+    only this process holds the writing end of the guard's input, which the
+    kernel closes when this process ends. A group in a session of its own
+    does not end with its starter otherwise. Kill the guard (`unguard`)
+    before ending the group, so that it never kills a later group of the
+    same number."""
+    return subprocess.Popen([sys.executable, "-I", "-c", GUARD, str(group)],
+                            stdin=subprocess.PIPE, start_new_session=True)
+
+
+def unguard(guard: subprocess.Popen) -> None:
+    guard.kill()
+    guard.wait()
+    guard.stdin.close()
 
 
 class ProcessStopped(Exception):

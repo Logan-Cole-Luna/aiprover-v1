@@ -300,18 +300,24 @@ def module_files(folder: Path) -> list[Path]:
 
 def imported_modules(folder: Path) -> list[Path]:
     """The modules of a package folder that its roots import, directly or
-    through other modules: those that its build checks."""
+    through other modules: those that its build checks, imports first."""
     files = {
         ".".join(file.relative_to(folder).with_suffix("").parts): file
         for file in module_files(folder)
     }
-    seen, pending = set(), [n for n, file in files.items() if file.parent == folder]
-    while pending:
-        name = pending.pop()
+    seen, ordered = set(), []
+
+    def visit(name: str) -> None:
         if name in files and name not in seen:
             seen.add(name)
-            pending += imports(files[name].read_text())
-    return [files[name] for name in sorted(seen)]
+            for module in imports(files[name].read_text()):
+                visit(module)
+            ordered.append(files[name])
+
+    for name, file in files.items():
+        if file.parent == folder:
+            visit(name)
+    return ordered
 
 
 def missing_definitions(library: str, texts: list[str]) -> list[str]:
@@ -391,7 +397,6 @@ def create_package(name: str, lean_release: str, archive: bytes) -> dict:
         if found:
             raise ValueError(f"{path} uses {', '.join(found)}")
     workspace = release_workspace(lean_release)
-    roots = sorted(path.stem for path in files if len(path.parts) == 1)
     partial = LIBRARIES_DIR / f".{name}.partial"
     shutil.rmtree(partial, ignore_errors=True)
     try:
@@ -407,8 +412,11 @@ def create_package(name: str, lean_release: str, archive: bytes) -> dict:
             r"package «\w+»", f"package «{name}»",
             (workspace / "lakefile.lean").read_text(),
         )  # fmt: skip
+        # Lake finds a module only below a library, so a folder of modules is
+        # one as well (`Pkg` for `Pkg/Base.lean`).
+        names = {path.parts[0].removesuffix(".lean") for path in files}
         lakefile += "".join(
-            f"lean_lib «{root}» where\n" for root in [*roots, EXTENSIONS]
+            f"lean_lib «{library}» where\n" for library in sorted({*names, EXTENSIONS})
         )
         (partial / "lakefile.lean").write_text(lakefile)
         for file in ("lake-manifest.json", "lean-toolchain"):
@@ -417,13 +425,16 @@ def create_package(name: str, lean_release: str, archive: bytes) -> dict:
         (partial / ".lake" / "packages").symlink_to(
             (workspace / ".lake" / "packages").resolve()
         )
-        for root in [*roots, EXTENSIONS]:
-            result = build_locked(partial, {}, root, timeout=3600)
+        # One module at a time, since Lake would elaborate every module whose
+        # imports are built at once, beyond the memory of the machine.
+        for file in imported_modules(partial):
+            module = ".".join(file.relative_to(partial).with_suffix("").parts)
+            result = build_locked(partial, {}, module, timeout=3600)
             if not result.ok or result.has_sorry_warning:
                 problem = (
                     result.error_report()[:2000]
                     if not result.ok
-                    else f"{root} uses sorry"
+                    else f"{module} uses sorry"
                 )
                 raise ValueError(problem)
         partial.rename(target)

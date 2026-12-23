@@ -67,7 +67,7 @@ from . import ledger as project_ledger
 from .ledger import TASK_VIEWS
 from ..utils.environment import without_secrets
 from ..utils.processes import run_group
-from ..paths import DEFAULT_LEAN_RELEASE, LIBRARIES_DIR
+from ..paths import UNNAMED_LEAN_RELEASE, LIBRARIES_DIR
 from ..limits import TOOL_TIMEOUT_ENV, session_megabytes
 from . import libraries, prompts
 from .project import (AGENTS, PROJECTS_DIR, load, new_task_id, paper, source_path,
@@ -101,15 +101,25 @@ RECONCILE_SHARE = 0.2
 MIN_FOLLOW_UP_USD = 2.0
 DIGEST_CHARS = 20_000
 # The proof document is kept within this many characters; the curator may
-# spend this share of its task's limit.
+# spend this share of its task's limit, and at least MIN_CURATOR_USD of it,
+# since a small task (a follow-up's part of its chain) still needs a whole
+# curation.
 MAX_PROOF_CHARS = 40_000
 CURATOR_SHARE = 0.1
+MIN_CURATOR_USD = 2.0
 CURATED = ("explore", "review")
 
 
 def part(limit: float | None, share: float) -> float | None:
     """A share of a spending limit; no limit (None) stays none."""
     return None if limit is None else limit * share
+
+
+def curator_limit(limit: float | None) -> float | None:
+    """The curator's part of a task's limit: its share, raised to
+    MIN_CURATOR_USD up to half the limit."""
+    return None if limit is None else max(limit * CURATOR_SHARE, min(MIN_CURATOR_USD, limit / 2))
+
 
 # Every session writes its report as it goes, so that a session that ends
 # early, at a limit or by an error, leaves what it found.
@@ -494,7 +504,7 @@ def curate(project: dict, task: dict, folder: Path, spent: list) -> None:
                 proof=proof if proof.exists() else "(none yet: write the first version)",
                 report=folder / "report.md", tasks=folder.parent, max_chars=MAX_PROOF_CHARS,
             ),  # fmt: skip
-            part(task["max_usd"], CURATOR_SHARE),
+            curator_limit(task["max_usd"]),
             spent,
         ).strip()
         # A session stopped at its time limit returns its partial report and
@@ -866,7 +876,7 @@ def adopt(project: dict, task: dict, folder: Path, spent: list):
     chosen = task.get("after") or (finished[-1] if finished else "")
     if chosen not in finished or not (task_dir(project["name"], chosen) / "report.md").exists():
         raise SystemExit(f"{chosen or 'no task'} is not a finished explore task with a report")
-    release = (project.get("selection") or {}).get("lean_release") or DEFAULT_LEAN_RELEASE
+    release = (project.get("selection") or {}).get("lean_release") or UNNAMED_LEAN_RELEASE
     if not (libraries.release_workspace(release) / "lakefile.lean").exists():
         raise SystemExit(f"Lean release {release} has no workspace to build a package on")
     old = "\n".join(libraries.library_texts(f"libraries/{project['library']}"))
@@ -929,8 +939,10 @@ def run(name: str, task_id: str) -> None:
     task = next(t for t in project["tasks"] if t["id"] == task_id)
     spent, folder = [], task_dir(name, task_id)
     curated = task["kind"] in CURATED and task.get("referee", True)
-    # A curated task's sessions leave the curator its share of the limit.
-    sessions = {**task, "max_usd": part(task["max_usd"], 1 - CURATOR_SHARE)} if curated else task
+    # A curated task's sessions leave the curator its part of the limit.
+    sessions = task
+    if curated and task["max_usd"] is not None:
+        sessions = {**task, "max_usd": task["max_usd"] - curator_limit(task["max_usd"])}
     try:
         absorbed = KINDS[task["kind"]](project, sessions, folder, spent)
     except (Exception, SystemExit) as error:

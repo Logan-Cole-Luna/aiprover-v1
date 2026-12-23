@@ -33,10 +33,13 @@ reply = post("/api/projects", {"title": "Idle", "mode": "autoformalize", "goal":
                                "budget": {"usd": 100, "autopilot": True}})
 idle = project.load("idle")
 out["idle"] = [reply.json()["started"], idle["phase"], idle.get("autopilot"), idle["settings"]["approval_gate"]]
+# The explorer's service counts as signed in, which a test machine need not be.
+available, server.models.available = server.models.available, lambda service: True
 reply = post("/api/projects", {"title": "Search", "goal": {"kind": "statement", "statement": "S."},
                                "explore": {"agents": 2, "referee": False},
                                "models": {"default": "claude/claude-sonnet-5-5",
                                           "overrides": {"explorer": "codex/gpt-6.1-sol"}}})
+server.models.available = available
 searched = project.load("search")
 out["prove"] = [reply.status_code, len(reply.json()["started"]), searched["tasks"][0]["kind"],
                 searched["tasks"][0]["agents"], searched["tasks"][0]["referee"],

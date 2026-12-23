@@ -187,27 +187,43 @@ class Session:
         return getattr(self, name)(**arguments)
 
     def answer(self, method: str, params: dict) -> dict:
-        if method == "initialize":
-            return {
-                "protocolVersion": params.get("protocolVersion", "2025-06-18"),
-                "capabilities": {"tools": {}},
-                "serverInfo": {"name": "session", "version": "1"},
-            }
-        if method == "tools/list":
-            return {"tools": self.tools()}
-        if method == "tools/call":
-            failed = False
-            try:
-                text = self.call(params["name"], params.get("arguments") or {})
-            except Exception as error:  # The model reads the error and adapts.
-                text, failed = str(error), True
-            if len(text) > MAX_REPLY:
-                text = (
-                    f"{text[:MAX_REPLY]}\n[Cut at {MAX_REPLY} of {len(text)} "
-                    "characters. Narrow the request.]"
-                )
-            return {"content": [{"type": "text", "text": text}], "isError": failed}
-        return {}
+        return answer(method, params, self.tools(), self.call)
+
+
+def answer(method: str, params: dict, tools: list[dict], call) -> dict:
+    """The reply of a Model Context Protocol server with `tools`, whose calls
+    `call(name, arguments)` answers, to one request."""
+    if method == "initialize":
+        return {
+            "protocolVersion": params.get("protocolVersion", "2025-06-18"),
+            "capabilities": {"tools": {}},
+            "serverInfo": {"name": "session", "version": "1"},
+        }
+    if method == "tools/list":
+        return {"tools": tools}
+    if method == "tools/call":
+        failed = False
+        try:
+            text = call(params["name"], params.get("arguments") or {})
+        except Exception as error:  # The model reads the error and adapts.
+            text, failed = str(error), True
+        if len(text) > MAX_REPLY:
+            text = (
+                f"{text[:MAX_REPLY]}\n[Cut at {MAX_REPLY} of {len(text)} "
+                "characters. Narrow the request.]"
+            )
+        return {"content": [{"type": "text", "text": text}], "isError": failed}
+    return {}
+
+
+def serve(reply) -> None:
+    """Answer JSON-RPC requests on standard input with `reply(method, params)`."""
+    for line in sys.stdin:
+        request = json.loads(line)
+        if "id" in request:
+            result = reply(request["method"], request.get("params") or {})
+            response = {"jsonrpc": "2.0", "id": request["id"], "result": result}
+            print(json.dumps(response), flush=True)
 
 
 def main(arguments: list[str]) -> None:
@@ -225,13 +241,7 @@ def main(arguments: list[str]) -> None:
         values["--command"],
         int(values["--max-turns"][-1]),
     )
-    for line in sys.stdin:
-        request = json.loads(line)
-        if "id" not in request:
-            continue
-        result = session.answer(request["method"], request.get("params") or {})
-        reply = {"jsonrpc": "2.0", "id": request["id"], "result": result}
-        print(json.dumps(reply), flush=True)
+    serve(session.answer)
 
 
 if __name__ == "__main__":

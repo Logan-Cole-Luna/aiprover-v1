@@ -111,6 +111,32 @@ class AdoptTest(unittest.TestCase):
                 self.assertEqual(libraries.run_imports(str(package), "r1"), imports)
         self.assertEqual(imports, "import Pkg\nimport Extensions.a\n")
 
+    def test_a_package_is_built_module_by_module_imports_first(self):
+        built = []
+
+        def build(folder, sources, module, timeout):
+            built.append((module, (folder / "lakefile.lean").read_text()))
+            return mock.Mock(ok=True, has_sorry_warning=False)
+
+        with tempfile.TemporaryDirectory() as home:
+            home = Path(home)
+            workspace, package = home / "workspace", home / "package"
+            (workspace / ".lake" / "packages").mkdir(parents=True)
+            (workspace / "lakefile.lean").write_text("package «release» where\n")
+            for file in ("lake-manifest.json", "lean-toolchain"):
+                (workspace / file).write_text("")
+            (package / "Pkg").mkdir(parents=True)
+            (package / "Pkg" / "Base.lean").write_text("import Mathlib\n")
+            (package / "Final.lean").write_text("import Pkg.Base\n")
+            with mock.patch.multiple(
+                libraries, LIBRARIES_DIR=home, build_locked=build, write_views=mock.Mock(), listing=mock.Mock(),
+                release_workspace=lambda release: workspace,
+            ):
+                libraries.create_package("assembled", "release", libraries.zip_modules(package))
+        self.assertEqual([module for module, _ in built], ["Extensions", "Pkg.Base", "Final"])
+        for name in ("Final", "Pkg", "Extensions"):
+            self.assertIn(f"lean_lib «{name}» where\n", built[0][1])
+
 
 if __name__ == "__main__":
     unittest.main()

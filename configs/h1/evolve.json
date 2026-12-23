@@ -1,0 +1,16 @@
+{
+ "prover": "configs/h1/prover.json",
+ "dataset": "data/fateh.jsonl",
+ "held_out": "data/fatex.jsonl",
+ "problems": 30,
+ "seed": 0,
+ "rounds": 10,
+ "accept_margin": 0.0,
+ "selection": {"mode": "uct", "sigma": 0.05, "q_sigma_span": 3.0, "c_explore": 0.9,
+               "stagnation_factor": 0.25, "accept_child_weight": 2.0, "max_consecutive_selections": 2,
+               "stagnation_widen_after": 3, "widen_max_children": 2, "seed": 0},
+ "mutator": {"cli": "claude", "model": "claude-opus-5-5", "effort": "high", "timeout": 3600,
+             "max_attempts": 2, "permission_mode": "acceptEdits",
+             "allowed_tools": ["Read", "Write", "Edit", "Bash", "Grep", "Glob"],
+             "isolate_settings": true, "flag_gold_access": true}
+}
